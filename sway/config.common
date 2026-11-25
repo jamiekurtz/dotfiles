@@ -184,6 +184,12 @@ set $geany [app_id="geany" title=" - Geany"]
 bindsym $mod+x exec swaymsg '$geany scratchpad show' || geany
 for_window $geany move scratchpad, scratchpad show, $scratch_size
 
+# Calculator on $mod+equal ($mod+c is the claude workspace on the meerkat).
+# Smaller than the editors; it doesn't need 85% of the screen.
+set $qalc [app_id="io.github.Qalculate.qalculate-qt" title="^Qalculate!"]
+bindsym $mod+equal exec swaymsg '$qalc scratchpad show' || qalculate-qt
+for_window $qalc move scratchpad, scratchpad show, resize set width 45 ppt height 75 ppt, move position center
+
 bindsym Control+$alt+l exec swaylock -c 000000
 
 bindsym $mod+F1 exec "grep -E '^bindsym' ~/.config/sway/config.common | wmenu -i -l 20"
