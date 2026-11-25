@@ -161,13 +161,28 @@ input type:keyboard {
 }
 
 # --- Scratchpad & apps ----------------------------------------------------
-bindsym $mod+minus scratchpad show
+# Each app gets its own show/hide key: it toggles that app's window in the
+# scratchpad, and launches the app only if no window exists yet. There's
+# deliberately no generic `scratchpad show` binding; it cycles through every
+# hidden window, which is confusing alongside per-app keys.
+# The title matches pick each app's main window and skip its dialogs.
+# To keep an extra window as a normal one, open it (e.g. Ctrl+N), then
+# $mod+Shift+space: tiling a scratchpad window takes it out of the scratchpad.
 
-bindsym $mod+f exec thunar
-for_window [app_id="thunar"] move scratchpad, scratchpad show
+# Size as a share of the screen, so it suits both machines' outputs.
+set $scratch_size resize set width 85 ppt height 85 ppt, move position center
 
-bindsym $mod+x exec geany
-for_window [app_id="geany"] move scratchpad, scratchpad show
+# Thunar's app_id is capitalised, and sway criteria are case-sensitive.
+set $thunar [app_id="Thunar" title=" - Thunar$"]
+bindsym $mod+f exec swaymsg '$thunar scratchpad show' || thunar
+for_window $thunar move scratchpad, scratchpad show, $scratch_size
+
+# Don't rely on Geany's own single-instance socket: it starts a
+# "(new instance)" whenever the running one isn't on the current workspace,
+# which is always true for a window hidden in the scratchpad.
+set $geany [app_id="geany" title=" - Geany"]
+bindsym $mod+x exec swaymsg '$geany scratchpad show' || geany
+for_window $geany move scratchpad, scratchpad show, $scratch_size
 
 bindsym Control+$alt+l exec swaylock -c 000000
 
