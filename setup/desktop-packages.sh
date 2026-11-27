@@ -75,9 +75,13 @@ if [ "$(hostname)" = "shadowlt" ]; then
 fi
 
 # --- media viewing -------------------------------------------------
-sudo apt install -y zathura zathura-pdf-poppler imv mpv
+# ristretto is the default image viewer: toolbar with prev/next, zoom,
+# rotate, fullscreen and slideshow, plus a thumbnail bar. imv stays installed
+# for keyboard-only viewing (`imv <files>`).
+sudo apt install -y zathura zathura-pdf-poppler ristretto imv mpv
 xdg-mime default org.pwmt.zathura.desktop application/pdf
-xdg-mime default imv.desktop image/png image/jpeg
+xdg-mime default org.xfce.ristretto.desktop image/png image/jpeg image/gif \
+  image/webp image/bmp image/tiff image/svg+xml
 xdg-mime default mpv.desktop video/mp4 video/x-matroska
 
 echo
