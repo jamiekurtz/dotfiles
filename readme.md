@@ -26,11 +26,13 @@ cd ~/wd/dotfiles
 ./setup/common-packages.sh
 ./setup/desktop-packages.sh
 ./setup/bootstrap.sh desktop
+./setup/migrate.sh --baseline   # the package scripts already did what migrations do
 . ~/.profile
 ```
 
-Then see `docs/desktop-notes.md` for the AWS Client VPN DNS fix, laptop power
-management, Slack screen sharing, and the external meeting monitor.
+Then see `docs/desktop-notes.md` for printing, the AWS Client VPN DNS fix,
+laptop power management, Slack screen sharing, and the external meeting
+monitor.
 
 Before launching sway, verify the config:
 
@@ -62,6 +64,7 @@ cd ~/wd/dotfiles
 ./setup/common-packages.sh
 ./setup/server-packages.sh
 ./setup/bootstrap.sh server
+./setup/migrate.sh --baseline   # the package scripts already did what migrations do
 ./setup/server-tailscale.sh
 . ~/.profile
 ```
@@ -247,30 +250,79 @@ Installed from the client. Nothing is needed on the server for it.
 
 ## Upgrading an existing machine
 
-Always re-run bootstrap after pulling, on whichever profile the machine uses:
-
 ```
-cd ~/wd/dotfiles
-git pull
-./setup/bootstrap.sh server    # or desktop
+~/wd/dotfiles/setup/upgrade.sh
 exec bash -l
 ```
 
-`bootstrap.sh` is idempotent and only re-points symlinks — no packages, no
-Tailscale — so re-running it costs nothing. It is not optional, though: a pull
-that adds a *new* symlink (a new file under `shell/`, `nvim/`, or `bin/`)
-leaves that file sitting in the repo with nothing pointing at it. Nothing
-dangles and nothing errors; the feature is simply absent until the linking
-script runs again.
+`upgrade.sh` does three things, for the profile recorded in
+`~/.dotfiles-profile`:
 
-`exec bash -l` because a running shell keeps the environment and PS1 it was
-born with. Note that a reattached tmux session does *not* give you new shells:
-open a new window with `prefix c`, or reload one pane with `. ~/.bash_aliases`.
+1. `git pull --ff-only`
+2. `bootstrap.sh <profile>`, to re-point symlinks
+3. `migrate.sh`, to run any migrations this machine hasn't applied yet
 
-`docs/migration-notes.md` lists the pulls that need manual steps beyond that.
-The opposite failure also exists: a pull that *moves* a symlink target can
-leave `~/.profile` dangling, which fails silently until your next login —
-check there before pulling on a machine configured from an older revision.
+It is safe to run any time. With nothing new to pull, it re-links and finds
+no pending migrations.
+
+Re-running bootstrap is not optional, even though `upgrade.sh` makes it
+automatic. A pull that adds a *new* symlink (a new file under `shell/`,
+`nvim/`, or `bin/`) leaves that file in the repo with nothing pointing at it.
+Nothing dangles and nothing errors; the feature just stays missing until the
+linking script runs again.
+
+`exec bash -l` because a running shell keeps the environment and PS1 it
+started with. A reattached tmux session does *not* give you new shells: open
+a new window with `prefix c`, or reload one pane with `. ~/.bash_aliases`.
+
+`docs/migration-notes.md` covers older pulls that need manual steps. Check it
+before upgrading a machine set up from a revision older than `upgrade.sh`: a
+pull that *moves* a symlink target can leave `~/.profile` dangling, and that
+fails silently until your next login.
+
+### Migrations
+
+The package scripts describe a **fresh** machine. When one of them gains
+something (a new package, a group membership, a systemd unit), existing
+machines need that change as well, and re-running a whole package script just
+for it is slow and has side effects. A migration is that change on its own:
+
+```
+migrations/
+  common/    run on every profile
+  desktop/
+  server/
+    YYYY-MM-DD-what-it-does.sh
+```
+
+`migrate.sh` runs `common/` plus the profile's own directory, sorted by
+filename across both (so the date orders them). After each one exits zero, it
+appends that migration's name to `~/.local/state/dotfiles/migrations.applied`,
+which is the only record of what a machine has run. The first failure stops the
+run without recording the failed migration, so the next run retries it.
+
+```
+./setup/migrate.sh --status     # applied / pending for this machine
+./setup/migrate.sh              # run pending (upgrade.sh does this)
+./setup/migrate.sh --baseline   # mark all applied without running them
+```
+
+`--baseline` is for fresh installs, which get the same changes from the
+package scripts. A machine that predates the migration system has no state
+file, so its first `migrate.sh` runs every migration for its profile. That is
+correct: those are exactly the changes it lacks.
+
+To add one:
+
+1. Make the change in the package script, so fresh installs get it.
+2. Put the same change in `migrations/<profile>/<today>-name.sh`. It must be
+   **safe to re-run**, because a migration that fails halfway gets run again
+   from the top. `apt install -y` and `usermod -aG` already are.
+3. `bash tests/run.sh && ./setup/verify.sh` (verify also checks migrations).
+
+Never rename or edit a migration that has already been pushed. Machines track
+migrations by filename, so a rename makes it run again, and an edit never
+reaches machines that already applied it. Write a new migration instead.
 
 ## Tests
 
@@ -289,7 +341,8 @@ since those won't be exercised by the test.
 ```
 shell/     profile.common + profile.desktop/server, aliases.common
 bin/       clip (both profiles), swaycwd (desktop)
-setup/     bootstrap.sh + per-profile package and link scripts
+setup/     bootstrap.sh, upgrade.sh, migrate.sh, per-profile package and link scripts
+migrations/ one-off catch-up scripts for existing machines, per profile
 ssh/       agentbox.conf.template, the client-side Host entry (copied, not linked)
 sway/ foot/ mako/ swappy/ i3status/   desktop config
 nvim/      init.lua + plugin overrides

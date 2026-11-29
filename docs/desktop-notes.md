@@ -3,6 +3,34 @@
 Things that need doing by hand on a sway workstation after
 `setup/desktop-packages.sh`. None of this applies to the server profile.
 
+## Printing
+
+CUPS handles printing. `avahi-daemon` finds network printers, and most
+printers from the last decade print without a driver (IPP Everywhere /
+AirPrint). `desktop-packages.sh` installs both and adds you to `lpadmin`, so
+managing printers doesn't need sudo. Log out and back in once after that for
+the group to take effect.
+
+There are three ways to manage printers:
+
+- **GUI:** `system-config-printer`, from wofi or a terminal.
+- **Web:** http://localhost:631. Sign in with your own login.
+- **CLI:**
+
+```
+lpstat -t                                   # printers, queues, jobs
+lpinfo --include-schemes dnssd -v           # discover network printers
+lpadmin -p office -E -v ipp://printer.local/ipp/print -m everywhere
+lpoptions -d office                         # set default
+lp -d office file.pdf                       # print
+cancel -a                                   # cancel all jobs
+```
+
+GTK print dialogs (Firefox, Thunar, Geany, zathura) pick up CUPS queues on
+their own. For an older printer that isn't driverless, install
+`printer-driver-all`, or `hplip` for HP, and choose the driver when you add
+it.
+
 ## Fixing SSO on AWS Client VPN
 
 The following is needed to get AWS Client VPN working with SSO.

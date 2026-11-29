@@ -1,5 +1,9 @@
 # Migration Notes
 
+Scripted migrations live in `migrations/` and run via `setup/upgrade.sh`; see
+"Migrations" in the readme. This file is for older changes, and for anything
+that can't be scripted.
+
 Things to do by hand when pulling an update that changes how this repo links
 itself. Newest first. If a pull is not listed here, it needs nothing special —
 `git pull` and carry on.

@@ -25,6 +25,12 @@ sudo apt install -y jq gron
 # core dumps for sway crashes (coredumpctl); see docs/desktop-notes.md
 sudo apt install -y systemd-coredump
 
+# --- printing ------------------------------------------------------------
+# CUPS plus avahi for driverless network printers; system-config-printer is
+# the GUI. Existing machines got this via migrations/desktop/2026-11-29-printing.sh.
+sudo apt install -y cups cups-client avahi-daemon system-config-printer
+sudo usermod -aG lpadmin "$USER"
+
 # --- JetBrains Mono Nerd Font --------------------------------------------
 # Fonts belong on the machine that draws the pixels, which is this one.
 # The EC2 box never needs them: neovim there emits the codepoints and this
